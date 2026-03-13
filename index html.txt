@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contabilidad Master Pro - Grado Superior</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap');
+
+        body { font-family: 'Fredoka', sans-serif; }
+
+        .masa-drop {
+            min-height: 120px;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border-width: 4px;
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.1);
+        }
+        
+        .masa-drop:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.05);
+        }
+
+        .cuenta-card {
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border-bottom: 3px solid rgba(0,0,0,0.1);
+        }
+
+        .cuenta-card:hover {
+            transform: scale(1.05) rotate(1deg);
+            z-index: 10;
+        }
+
+        .hidden-section { display: none; }
+
+        /* Colores del Quiz */
+        .btn-option-0 { background-color: #ef4444; border-color: #b91c1c; }
+        .btn-option-1 { background-color: #3b82f6; border-color: #1d4ed8; }
+        .btn-option-2 { background-color: #eab308; border-color: #a16207; }
+        .btn-option-3 { background-color: #22c55e; border-color: #15803d; }
+
+        .correct-anim { animation: bounce 0.5s ease; }
+        .wrong-anim { animation: shake 0.4s ease; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        /* Estilos del Candado */
+        .safe-box { perspective: 1000px; }
+        .lock-animation { transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+        .unlocked {
+            transform: rotateY(-120deg);
+            transform-origin: left;
+            filter: drop-shadow(10px 0 15px rgba(0,0,0,0.3));
+        }
+        
+        .level-dot {
+            width: 12px; height: 12px; border-radius: 50%;
+            background: #e2e8f0; transition: all 0.3s;
+        }
+        .level-dot.active {
+            background: #f59e0b; box-shadow: 0 0 10px #f59e0b;
+        }
+    </style>
+</head>
+<body class="bg-indigo-50 text-slate-800">
+
+    <!-- Navegación -->
+    <nav class="bg-indigo-600 text-white p-4 shadow-xl sticky top-0 z-50">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold flex items-center gap-2">
+                <span>📊</span> ContaMaster
+            </h1>
+            <div class="flex gap-2 overflow-x-auto pb-2 md:pb-0">
+                <button onclick="showSection('teoria')" class="px-3 py-2 hover:bg-indigo-500 rounded-lg transition whitespace-nowrap">📚 Teoría</button>
+                <button onclick="showSection('balance')" class="px-3 py-2 hover:bg-indigo-500 rounded-lg transition whitespace-nowrap">🏗️ Balance</button>
+                <button onclick="showSection('safe')" class="px-3 py-2 bg-yellow-500 text-indigo-900 font-bold rounded-lg transition whitespace-nowrap">🔓 Candados</button>
+                <button onclick="showSection('megaquiz')" class="px-3 py-2 bg-pink-500 hover:bg-pink-400 text-white font-bold rounded-lg transition whitespace-nowrap">🎮 Quiz Maestro</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- SECCIÓN: QUIZ DE COLORES -->
+    <section id="megaquiz" class="container mx-auto p-6 hidden-section max-w-3xl">
+        <div class="bg-white p-8 rounded-[40px] shadow-2xl border-4 border-pink-100 relative overflow-hidden">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <h2 class="text-3xl font-black text-pink-600">QUIZ MAESTRO 🏆</h2>
+                    <p class="text-slate-500 font-medium" id="quiz-progress-text">Pregunta 1 de 5</p>
+                </div>
+                <div class="text-right">
+                    <span class="text-4xl font-bold text-indigo-600" id="quiz-score">0</span>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Puntos</p>
+                </div>
+            </div>
+
+            <div class="w-full bg-slate-100 h-4 rounded-full mb-10 overflow-hidden">
+                <div id="quiz-bar" class="bg-pink-500 h-full transition-all duration-500" style="width: 20%"></div>
+            </div>
+
+            <div id="quiz-content" class="min-h-[400px]">
+                <div class="bg-indigo-50 p-8 rounded-3xl mb-8 border-2 border-indigo-100">
+                    <p id="main-question" class="text-2xl font-bold text-indigo-900 text-center leading-tight">Cargando...</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="quiz-options-grid"></div>
+            </div>
+
+            <div id="quiz-final" class="hidden text-center py-10">
+                <span class="text-8xl block mb-4">🎊</span>
+                <h3 class="text-4xl font-black text-indigo-900 mb-2">¡EXAMEN TERMINADO!</h3>
+                <p class="text-xl text-slate-600 mb-8" id="final-stats"></p>
+                <button onclick="restartMegaQuiz()" class="bg-indigo-600 text-white px-10 py-4 rounded-2xl font-bold text-xl hover:bg-indigo-700 transition shadow-xl">Reintentar Quiz</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sección Teoría -->
+    <section id="teoria" class="container mx-auto p-6 max-w-4xl">
+        <div class="bg-white p-8 rounded-3xl shadow-xl border-b-8 border-indigo-200">
+            <h2 class="text-3xl font-bold mb-4 text-indigo-900 flex items-center gap-2">¿Qué es una Cuenta? 🔍</h2>
+            <p class="text-lg leading-relaxed mb-6 text-slate-600">
+                Imagina que la empresa es un gran álbum de fotos. Cada marco es una cuenta contable que agrupa elementos con la misma naturaleza.
+            </p>
+            <div class="bg-blue-50 p-4 rounded-xl border-l-4 border-blue-400 mb-6">
+                <p class="italic text-blue-800">"Saber el código de memoria es la marca de un gran contable."</p>
+            </div>
+            <button onclick="showSection('safe')" class="w-full bg-yellow-500 text-indigo-900 px-6 py-4 rounded-2xl font-bold text-xl hover:bg-yellow-400 transition shadow-lg">
+                ¡Ir al Desafío de los Candados! 🔓
+            </button>
+        </div>
+    </section>
+
+    <!-- SECCIÓN CANDADOS (3 CÓDIGOS REQUERIDOS) -->
+    <section id="safe" class="container mx-auto p-6 hidden-section max-w-4xl">
+        <div class="text-center mb-6">
+            <h2 class="text-4xl font-black text-indigo-900 mb-2 tracking-tight uppercase">La Caja de Seguridad 🔐</h2>
+            <div class="flex justify-center gap-4 mb-4" id="level-indicator">
+                <div class="level-dot active"></div><div class="level-dot"></div><div class="level-dot"></div>
+            </div>
+            <p class="text-slate-600 text-lg font-medium" id="safe-instruction">Nivel 1: Identifica las 3 cuentas clave.</p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-12 items-center bg-white p-10 rounded-[40px] shadow-2xl border-4 border-indigo-100 relative">
+            <div class="flex justify-center">
+                <div class="relative w-64 h-64 bg-slate-800 rounded-2xl border-8 border-slate-700 shadow-2xl safe-box">
+                    <div id="safe-door" class="absolute inset-0 bg-slate-600 rounded-lg border-4 border-slate-500 z-10 lock-animation flex items-center justify-center">
+                        <div class="w-32 h-32 rounded-full border-[12px] border-slate-700 bg-slate-500 flex items-center justify-center shadow-inner">
+                            <div id="safe-handle" class="w-2 h-16 bg-slate-700 rounded-full transition-transform duration-500"></div>
+                        </div>
+                    </div>
+                    <div id="safe-treasure" class="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-slate-900 rounded-lg">
+                        <span id="treasure-icon" class="text-7xl mb-2">🏅</span>
+                        <p id="treasure-text" class="text-yellow-400 font-bold text-xl uppercase tracking-tighter">NIVEL SUPERADO</p>
+                        <button id="next-level-btn" onclick="goToNextLevel()" class="mt-4 bg-yellow-500 text-indigo-900 px-6 py-3 rounded-xl font-bold hidden hover:bg-yellow-400 transition shadow-xl uppercase">CONTINUAR ➔</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div class="bg-indigo-50 p-6 rounded-2xl border-l-8 border-indigo-400">
+                    <h3 id="riddle-title" class="font-black text-indigo-900 mb-3 text-xl">📜 Acertijo</h3>
+                    <p id="riddle-text" class="text-indigo-900 leading-relaxed font-semibold italic bg-white/50 p-3 rounded-lg"></p>
+                </div>
+
+                <div id="safe-options" class="grid grid-cols-2 gap-3"></div>
+
+                <div id="safe-status" class="text-center py-2 font-black text-indigo-600 h-10 text-lg tracking-wide uppercase">Introduce el código...</div>
+
+                <button onclick="resetSafe()" class="w-full py-2 text-slate-400 hover:text-red-500 transition text-sm font-bold uppercase tracking-widest">
+                    Limpiar Selección 🔄
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sección Balance -->
+    <section id="balance" class="container mx-auto p-4 hidden-section">
+        <h2 class="text-center text-3xl font-black text-indigo-900 mb-6 uppercase">Construye el Balance 🏗️</h2>
+        <div class="grid lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 bg-white p-6 rounded-3xl shadow-lg border-2 border-indigo-100">
+                <div class="flex justify-between mb-4"><span class="font-bold">Cuentas</span><span id="bal-count" class="bg-indigo-100 px-2 rounded">0/4</span></div>
+                <div id="pool-cuentas" class="flex flex-wrap gap-2"></div>
+            </div>
+            <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div id="ANC" class="masa-drop bg-yellow-50 border-yellow-200 rounded-2xl p-4"><span class="font-bold text-yellow-800">Activo No Corriente</span><div class="content flex flex-wrap gap-2 mt-2"></div></div>
+                <div id="AC" class="masa-drop bg-blue-50 border-blue-200 rounded-2xl p-4"><span class="font-bold text-blue-800">Activo Corriente</span><div class="content flex flex-wrap gap-2 mt-2"></div></div>
+                <div id="PN" class="masa-drop bg-pink-50 border-pink-200 rounded-2xl p-4"><span class="font-bold text-pink-800">Patrimonio Neto</span><div class="content flex flex-wrap gap-2 mt-2"></div></div>
+                <div id="PC" class="masa-drop bg-purple-50 border-purple-200 rounded-2xl p-4"><span class="font-bold text-purple-800">Pasivo Corriente</span><div class="content flex flex-wrap gap-2 mt-2"></div></div>
+            </div>
+        </div>
+        <div class="flex justify-center mt-6">
+            <button onclick="checkBalance()" class="bg-green-500 text-white px-10 py-4 rounded-2xl font-bold shadow-lg hover:bg-green-600">Corregir Balance ✅</button>
+        </div>
+    </section>
+
+    <script>
+        // --- QUIZ MAESTRO DATA ---
+        const megaQuizQuestions = [
+            {
+                q: "¿A qué grupo del PGC pertenecen las cuentas de Inmovilizado?",
+                options: ["Grupo 5", "Grupo 2", "Grupo 1", "Grupo 4"],
+                correct: 1
+            },
+            {
+                q: "Si compramos una furgoneta para repartir, ¿qué cuenta usamos?",
+                options: ["(210) Terrenos", "(218) Elementos de Transporte", "(300) Mercaderías", "(213) Maquinaria"],
+                correct: 1
+            },
+            {
+                q: "¿Qué representa la cuenta (400) Proveedores?",
+                options: ["Gente que nos debe dinero", "Dinero en el banco", "Deudas por compra de mercaderías", "Beneficios del año"],
+                correct: 2
+            },
+            {
+                q: "La cuenta (572) Bancos es un elemento de:",
+                options: ["Pasivo Corriente", "Patrimonio Neto", "Activo No Corriente", "Activo Corriente"],
+                correct: 3
+            },
+            {
+                q: "¿Cuál es el código de la cuenta Capital Social?",
+                options: ["100", "129", "170", "112"],
+                correct: 0
+            }
+        ];
+
+        let currentQuizIdx = 0;
+        let quizScore = 0;
+        let quizLocked = false;
+
+        // --- CANDADO DATA (3 CÓDIGOS NECESARIOS) ---
+        const safeLevels = [
+            { 
+                riddle: 'Encuentra los 3 códigos: \n1. Mercaderías\n2. Mobiliario\n3. Capital Social', 
+                combo: ['100', '300', '216'], 
+                options: ['100', '206', '300', '430', '572', '216', '400', '520'],
+                title: 'Nivel 1: El Inicio'
+            },
+            { 
+                riddle: 'Identifica los 3 códigos: \n1. Bancos c/c\n2. Proveedores\n3. Deudas a L/P (Entid. Créd.)', 
+                combo: ['572', '400', '170'], 
+                options: ['572', '170', '173', '400', '410', '523', '520', '472'],
+                title: 'Nivel 2: Circulante y Deuda'
+            },
+            { 
+                riddle: 'Descifra los 3 códigos: \n1. Equipos Proc. Info\n2. HP IVA Soportado\n3. Aplicaciones Informáticas', 
+                combo: ['217', '472', '206'], 
+                options: ['217', '472', '206', '211', '100', '300', '570', '430'],
+                title: 'Nivel 3: El Maestro'
+            }
+        ];
+        let currentSafeLevel = 0;
+        let safeSelection = [];
+
+        // --- INICIALIZACIÓN ---
+        function init() {
+            renderPool();
+            renderSafeOptions();
+            renderMegaQuiz();
+        }
+
+        function showSection(id) {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden-section'));
+            document.getElementById(id).classList.remove('hidden-section');
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        // --- LÓGICA MEGA QUIZ ---
+        function renderMegaQuiz() {
+            const question = megaQuizQuestions[currentQuizIdx];
+            document.getElementById('main-question').innerText = question.q;
+            document.getElementById('quiz-progress-text').innerText = `Pregunta ${currentQuizIdx + 1} de ${megaQuizQuestions.length}`;
+            document.getElementById('quiz-bar').style.width = `${((currentQuizIdx + 1) / megaQuizQuestions.length) * 100}%`;
+            
+            const grid = document.getElementById('quiz-options-grid');
+            grid.innerHTML = '';
+            
+            question.options.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = `btn-option-${i} text-white p-6 rounded-3xl border-b-8 font-bold text-lg transition-all hover:brightness-110 active:border-b-0 active:translate-y-2 flex items-center justify-between`;
+                btn.innerHTML = `<span>${opt}</span> <span class="bg-white/20 w-8 h-8 rounded-full flex items-center justify-center text-sm">${String.fromCharCode(65 + i)}</span>`;
+                btn.onclick = () => checkMegaAnswer(i, btn);
+                grid.appendChild(btn);
+            });
+        }
+
+        function checkMegaAnswer(choice, btn) {
+            if (quizLocked) return;
+            quizLocked = true;
+            const question = megaQuizQuestions[currentQuizIdx];
+            if (choice === question.correct) {
+                btn.classList.add('correct-anim');
+                btn.style.backgroundColor = '#16a34a';
+                quizScore += 100;
+                document.getElementById('quiz-score').innerText = quizScore;
+            } else {
+                btn.classList.add('wrong-anim');
+                btn.style.backgroundColor = '#dc2626';
+            }
+
+            setTimeout(() => {
+                if (currentQuizIdx < megaQuizQuestions.length - 1) {
+                    currentQuizIdx++;
+                    quizLocked = false;
+                    renderMegaQuiz();
+                } else {
+                    showQuizResults();
+                }
+            }, 1200);
+        }
+
+        function showQuizResults() {
+            document.getElementById('quiz-content').classList.add('hidden');
+            document.getElementById('quiz-final').classList.remove('hidden');
+            document.getElementById('final-stats').innerText = `Has acumulado ${quizScore} puntos demostrando tus conocimientos contables.`;
+        }
+
+        function restartMegaQuiz() {
+            currentQuizIdx = 0; quizScore = 0; quizLocked = false;
+            document.getElementById('quiz-score').innerText = "0";
+            document.getElementById('quiz-content').classList.remove('hidden');
+            document.getElementById('quiz-final').classList.add('hidden');
+            renderMegaQuiz();
+        }
+
+        // --- LÓGICA CANDADOS (CONFIGURADA PARA 3) ---
+        function renderSafeOptions() {
+            const container = document.getElementById('safe-options');
+            container.innerHTML = '';
+            const level = safeLevels[currentSafeLevel];
+            document.getElementById('riddle-title').innerText = `📜 ${level.title}`;
+            document.getElementById('riddle-text').innerText = level.riddle;
+            
+            const shuffledOptions = [...level.options].sort(() => Math.random() - 0.5);
+            
+            shuffledOptions.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "py-4 bg-slate-100 rounded-xl border-2 border-slate-200 font-black text-indigo-900 text-xl hover:bg-white hover:border-indigo-400 transition-all";
+                btn.innerText = opt;
+                btn.onclick = () => {
+                    if (safeSelection.includes(opt)) {
+                        safeSelection = safeSelection.filter(s => s !== opt);
+                        btn.classList.remove('bg-yellow-400', 'border-yellow-600', 'scale-105');
+                    } else if (safeSelection.length < 3) {
+                        safeSelection.push(opt);
+                        btn.classList.add('bg-yellow-400', 'border-yellow-600', 'scale-105');
+                    }
+                    checkSafe();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function checkSafe() {
+            const level = safeLevels[currentSafeLevel];
+            const status = document.getElementById('safe-status');
+            const door = document.getElementById('safe-door');
+            
+            if (safeSelection.length === 3) {
+                const allCorrect = level.combo.every(v => safeSelection.includes(v));
+                if (allCorrect) {
+                    status.innerText = "¡CÓDIGO CORRECTO! 🔓";
+                    status.style.color = "#16a34a";
+                    door.classList.add('unlocked');
+                    document.getElementById('next-level-btn').classList.remove('hidden');
+                } else {
+                    status.innerText = "Combinación errónea... ❌";
+                    status.style.color = "#dc2626";
+                }
+            } else {
+                status.innerText = `Ingresando... (${safeSelection.length}/3)`;
+                status.style.color = "#4f46e5";
+            }
+        }
+
+        function goToNextLevel() {
+            if (currentSafeLevel < 2) {
+                currentSafeLevel++;
+                safeSelection = [];
+                document.getElementById('safe-door').classList.remove('unlocked');
+                document.getElementById('next-level-btn').classList.add('hidden');
+                document.getElementById('treasure-text').innerText = "NIVEL SUPERADO";
+                document.querySelectorAll('.level-dot').forEach((d, i) => {
+                    if(i <= currentSafeLevel) d.classList.add('active');
+                });
+                renderSafeOptions();
+                document.getElementById('safe-status').innerText = "Introduce el código...";
+                document.getElementById('safe-instruction').innerText = `Nivel ${currentSafeLevel + 1}: Descifra la combinación.`;
+            } else {
+                document.getElementById('treasure-text').innerText = "¡ERES UN MAESTRO!";
+                document.getElementById('next-level-btn').classList.add('hidden');
+            }
+        }
+
+        function resetSafe() {
+            safeSelection = [];
+            document.getElementById('safe-door').classList.remove('unlocked');
+            document.getElementById('next-level-btn').classList.add('hidden');
+            renderSafeOptions();
+            document.getElementById('safe-status').innerText = "Introduce el código...";
+        }
+
+        // --- LÓGICA BALANCE ---
+        const cuentasOriginales = [
+            { id: '100', nombre: 'Capital Social', masa: 'PN' },
+            { id: '211', nombre: 'Construcciones', masa: 'ANC' },
+            { id: '572', nombre: 'Bancos c/c', masa: 'AC' },
+            { id: '400', nombre: 'Proveedores', masa: 'PC' }
+        ];
+        let cuentaActiva = null;
+
+        function renderPool() {
+            const pool = document.getElementById('pool-cuentas');
+            pool.innerHTML = '';
+            cuentasOriginales.forEach(c => {
+                const div = document.createElement('div');
+                div.className = "cuenta-card bg-white p-3 rounded-xl border-2 font-bold text-xs shadow-sm";
+                div.innerText = c.nombre;
+                div.onclick = () => {
+                    cuentaActiva = c;
+                    document.querySelectorAll('.cuenta-card').forEach(x => x.classList.remove('border-indigo-500', 'bg-indigo-50'));
+                    div.classList.add('border-indigo-500', 'bg-indigo-50');
+                };
+                pool.appendChild(div);
+            });
+        }
+
+        document.querySelectorAll('.masa-drop').forEach(cubo => {
+            cubo.onclick = () => {
+                if (cuentaActiva) {
+                    const chip = document.createElement('div');
+                    chip.className = "bg-white px-2 py-1 text-[10px] rounded border shadow-sm font-bold";
+                    chip.innerText = cuentaActiva.nombre;
+                    chip.dataset.correcta = cuentaActiva.masa;
+                    cubo.querySelector('.content').appendChild(chip);
+                    cuentaActiva = null;
+                    document.getElementById('bal-count').innerText = `${document.querySelectorAll('.content div').length}/4`;
+                }
+            };
+        });
+
+        function checkBalance() {
+            document.querySelectorAll('.masa-drop').forEach(cubo => {
+                cubo.querySelectorAll('.content div').forEach(chip => {
+                    chip.style.backgroundColor = (chip.dataset.correcta === cubo.id) ? '#dcfce7' : '#fee2e2';
+                    chip.style.borderColor = (chip.dataset.correcta === cubo.id) ? '#22c55e' : '#ef4444';
+                });
+            });
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
